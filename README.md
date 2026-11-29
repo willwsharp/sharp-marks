@@ -43,7 +43,9 @@ GitHub Pages hosts the files, and everything else happens on the phone.
 ### Where your data lives
 
 Everything you log is saved in the browser's **localStorage** on that phone, under the key
-`dayTracker.v1`. Nothing is sent anywhere, so each phone has its own separate trackers.
+`sharpMarks.v1`. Nothing is sent anywhere, so each phone has its own separate trackers.
+(Early versions used the key `dayTracker.v1`. On launch the app moves any data from that key
+to the new one, without ever overwriting data that's already under the new key.)
 The app also asks the browser to treat the storage as persistent, so it isn't cleared to free up space.
 Home-screen apps on iPhone aren't subject to Safari's usual 7-day data clean-up.
 
@@ -97,4 +99,4 @@ Changing the `CACHE` name in `sw.js` clears the old cache completely.
 
 Commit and push changes to `main`; GitHub Pages republishes in about a minute. Phones pick up the new version
 the next time the app is opened online (sometimes it takes a second launch).
-If you change `sw.js`, bump the version in `CACHE = 'sharp-marks-v1'` so the cache refreshes.
+If you change `sw.js`, bump the version in `CACHE = 'sharp-marks-v2'` so the cache refreshes.
