@@ -1,6 +1,6 @@
 # Sharp Marks
 
-A tiny "one emoji per day" tracker for the Sharp family. It runs as a home-screen
+A tiny "one emoji per day" tracker. It runs as a home-screen
 web app (PWA) on both iPhone and Android: no app store, no login, works offline.
 Each phone keeps its own data on the device; nothing you log is stored in this repository.
 
