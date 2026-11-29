@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sharp Marks</title>
+<meta name="theme-color" content="#4f7cff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sharp Marks">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --text: #1d2130; --muted: #7a8194;
+    --line: #e4e7ef; --accent: #4f7cff; --accent-soft: #e6edff; --danger: #e5484d;
+    --today: #4f7cff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12141b; --card: #1c1f2a; --text: #eef0f6; --muted: #8d93a6;
+      --line: #2b2f3d; --accent: #7c9cff; --accent-soft: #263055; --danger: #ff6b6f;
+      --today: #7c9cff;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  html, body { overscroll-behavior-y: none; }
+  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    -webkit-user-select: none; user-select: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input { font: inherit; color: var(--text); }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 12px 14px 20px; }
+
+  /* tracker chips */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--card);
+    border: 1px solid var(--line); font-size: 16px; white-space: nowrap; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .chip.add { color: var(--accent); font-weight: 600; }
+
+  /* header row */
+  .bar { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 10px; }
+  .nav { display: flex; align-items: center; gap: 4px; }
+  .nav button { width: 40px; height: 40px; border-radius: 12px; font-size: 22px; color: var(--accent); }
+  .nav button:active { background: var(--accent-soft); }
+  .title { font-size: 23px; font-weight: 700; min-width: 0; text-align: center; padding: 0 4px; }
+  .title small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .seg { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+  .seg button { padding: 7px 12px; border-radius: 8px; font-size: 15px; color: var(--muted); }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .gear { width: 40px; height: 40px; font-size: 20px; border-radius: 12px; }
+  .gear:active { background: var(--accent-soft); }
+
+  /* month grid */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px; }
+  .dow, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .dow div { text-align: center; font-size: 13px; color: var(--muted); padding: 2px 0 6px; font-weight: 600; }
+  .day { min-width: 0; padding: 0; height: clamp(56px, calc((100vh - 300px) / 6), 100px); height: clamp(56px, calc((100svh - 300px) / 6), 100px); border-radius: 12px; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start; padding-top: 5px; background: var(--bg); position: relative; }
+  .day .n { font-size: 13px; color: var(--muted); line-height: 1; }
+  .day .e { font-size: clamp(24px, 8.4vw, 38px); line-height: 1.15; margin: auto 0; padding-bottom: 6px; }
+  .day .e.m2 { font-size: clamp(17px, 5.4vw, 25px); letter-spacing: -1px; }
+  .day .e.m3 { font-size: clamp(13px, 4vw, 19px); letter-spacing: -1px; }
+  .day .dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .day.today { box-shadow: inset 0 0 0 2px var(--today); }
+  .day.today .n { color: var(--today); font-weight: 700; }
+  .day.future { opacity: .45; }
+  .day:active { transform: scale(.94); }
+  .day.blank { background: none; pointer-events: none; }
+
+  /* summary */
+  .summary { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 9px 13px; display: flex; align-items: center; gap: 6px; font-size: 19px; }
+  .stat b { font-size: 20px; }
+  .stat span.pct { color: var(--muted); font-size: 14px; }
+  .note { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+  /* year view */
+  .year { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .mini { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; text-align: left; }
+  .mini h4 { margin: 0 0 4px 2px; font-size: 13px; font-weight: 700; }
+  .mini .g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+  .mini .g div { aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(8px, 2.5vw, 12px); line-height: 1; border-radius: 3px; }
+  .mini .g div.x { background: var(--bg); }
+  .mini .g div.t { box-shadow: inset 0 0 0 1px var(--today); }
+
+  /* sheets */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; z-index: 10; }
+  .scrim.show { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--card);
+    border-radius: 22px 22px 0 0; padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+    transform: translateY(105%); transition: transform .22s ease, visibility 0s .22s; visibility: hidden; max-width: 560px; margin: 0 auto;
+    max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-user-select: text; user-select: text; }
+  .sheet.show { transform: none; visibility: visible; transition: transform .22s ease; }
+  .sheet h3 { margin: 4px 0 12px; font-size: 18px; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pick { width: 64px; height: 64px; font-size: 34px; border-radius: 16px; background: var(--bg);
+    border: 2px solid transparent; }
+  .pick.on { border-color: var(--accent); background: var(--accent-soft); }
+  .pick:active { transform: scale(.92); }
+  .pick { position: relative; }
+  .pick .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--danger); color: #fff; font-size: 13px; line-height: 22px; font-weight: 700; text-align: center; }
+  .pick.add { font-size: 26px; color: var(--accent); border: 2px dashed var(--line); background: none; }
+  .pick.new { animation: pop .7s ease; }
+  @keyframes pop { 0% { transform: scale(.4); } 60% { transform: scale(1.15); } 100% { transform: none; } }
+  .addmsg { color: var(--danger); font-size: 13px; margin-top: 6px; min-height: 0; }
+  .addmsg:empty { display: none; }
+  .egrid { max-height: 240px; overflow-y: auto; margin-top: 8px; border: 1px solid var(--line);
+    border-radius: 12px; padding: 4px 6px 8px; background: var(--bg); -webkit-overflow-scrolling: touch; }
+  .egrid h5 { font-size: 12px; color: var(--muted); margin: 8px 4px 2px; font-weight: 600; }
+  .egrid .ec { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  .egrid button { font-size: 27px; height: 46px; border-radius: 10px; }
+  .egrid button:active { background: var(--accent-soft); }
+  .egrid button.have { opacity: .28; }
+  .egrid .none { color: var(--muted); font-size: 14px; padding: 14px 6px; text-align: center; }
+  .hintrow { display: flex; justify-content: space-between; align-items: center; margin: -6px 0 10px; min-height: 28px; }
+  .link { color: var(--accent); font-weight: 600; font-size: 14px; padding: 4px 0 4px 12px; }
+  .row { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+  .field { flex: 1; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 17px; }
+  .btn { padding: 12px 16px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; }
+  .btn.ghost { background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+  .btn.danger { background: none; color: var(--danger); border: 1px solid var(--danger); }
+  .btn:active { opacity: .8; }
+  label.l { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets button { padding: 8px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
+  .hr { height: 1px; background: var(--line); margin: 18px 0 4px; }
+
+  textarea.field { width: 100%; min-height: 84px; resize: vertical; font-size: 16px; line-height: 1.4; display: block; }
+  .check { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: 15px; }
+  .check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .notes { margin-top: 18px; }
+  .notes h3 { font-size: 15px; margin: 0 0 8px; }
+  .notes button { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .notes .d { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .notes .t { margin-top: 3px; font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
+
+  .empty { text-align: center; padding: 50px 20px; }
+  .empty .big { font-size: 56px; }
+  .empty p { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="chips" id="chips"></div>
+  <div id="main"></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Day picker -->
+<div class="sheet" id="daySheet">
+  <div class="grab"></div>
+  <h3 id="dayTitle"></h3>
+  <div class="hintrow"><span class="note" id="dayHint" style="margin:0"></span><button class="link" id="dayEdit">✏️ Edit emojis</button></div>
+  <div class="picks" id="dayPicks"></div>
+  <div class="row" id="dayAddRow" style="display:none">
+    <input class="field" id="dayCustom" placeholder="Search: taco, walk, friends…" maxlength="40" type="search" autocomplete="off">
+    <button class="btn" id="dayCustomBtn">Add</button>
+  </div>
+  <div class="addmsg" id="dayAddMsg"></div>
+  <div class="egrid" id="dayGrid" style="display:none"></div>
+  <label class="l" for="dayNote">Note</label>
+  <textarea class="field" id="dayNote" placeholder="Where did you go? Who was there? Anything to remember…"></textarea>
+  <div class="row">
+    <button class="btn ghost" id="dayClear" style="flex:1">Clear emojis</button>
+    <button class="btn ghost" id="dayClose" style="flex:1">Done</button>
+  </div>
+</div>
+
+<!-- Tracker editor -->
+<div class="sheet" id="trkSheet">
+  <div class="grab"></div>
+  <h3 id="trkTitle">New tracker</h3>
+  <div id="trkPresetWrap">
+    <label class="l">Start from an idea</label>
+    <div class="presets" id="trkPresets"></div>
+  </div>
+  <label class="l" for="trkName">Name</label>
+  <input class="field" id="trkName" placeholder="e.g. Ate out" style="width:100%">
+  <label class="l" for="trkEmojiAdd">Emoji choices (tap ✕ to remove)</label>
+  <div class="picks" id="trkChips"></div>
+  <div class="row">
+    <input class="field" id="trkEmojiAdd" placeholder="Search: taco, walk, friends…" maxlength="40" type="search" autocomplete="off">
+    <button class="btn" id="trkEmojiAddBtn">Add</button>
+  </div>
+  <div class="addmsg" id="trkAddMsg"></div>
+  <div class="egrid" id="trkGrid"></div>
+  <label class="check"><input type="checkbox" id="trkMulti"> Allow more than one emoji per day (e.g. 🍔 + 🧑‍🤝‍🧑 ate out with friends)</label>
+  <div class="row">
+    <button class="btn" id="trkSave" style="flex:1">Save</button>
+    <button class="btn ghost" id="trkCancel" style="flex:1">Cancel</button>
+  </div>
+  <div id="trkDanger">
+    <div class="hr"></div>
+    <div class="row">
+      <button class="btn ghost" id="trkLeft" style="flex:1">◀ Move left</button>
+      <button class="btn ghost" id="trkRight" style="flex:1">Move right ▶</button>
+    </div>
+    <div class="row">
+      <button class="btn danger" id="trkDelete" style="flex:1">Delete this tracker</button>
+    </div>
+  </div>
+  <div class="hr"></div>
+  <label class="l">Backup (keeps your data safe if you change phones)</label>
+  <div class="row" style="margin-top:0">
+    <button class="btn ghost" id="exportBtn" style="flex:1">Export backup</button>
+    <button class="btn ghost" id="importBtn" style="flex:1">Import backup</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+</div>
+
+<script>
+(() => {
+  const KEY = 'dayTracker.v1';
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DOW = ['S','M','T','W','T','F','S'];
+  const PRESETS = [
+    { name: 'Ate out', emojis: ['🏠', '🍔', '🧑‍🤝‍🧑'], multi: true },
+    { name: 'Morning walk', emojis: ['🚶‍♀️', '🛋️'] },
+    { name: 'Workout', emojis: ['💪', '😴'] },
+    { name: 'Read', emojis: ['📚', '❌'] },
+    { name: 'Yes / No', emojis: ['✅', '❌'] },
+    { name: 'Mood', emojis: ['😀', '🙂', '😐', '🙁'] },
+  ];
+
+  // ---------- storage ----------
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.trackers)) return s;
+    } catch (e) {}
+    return { trackers: [], entries: {}, activeId: null };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { alert('Could not save: ' + e.message); }
+  }
+  let state = load();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  let now = new Date();
+  let todayKey = keyOf(now.getFullYear(), now.getMonth(), now.getDate());
+  // apps left open overnight: refresh "today" when the app comes back to the foreground
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    const n = new Date(), k = keyOf(n.getFullYear(), n.getMonth(), n.getDate());
+    if (k !== todayKey) { now = n; todayKey = k; render(); }
+  });
+  let viewY = now.getFullYear(), viewM = now.getMonth(), mode = 'month';
+  let pickingKey = null, editingId = null;
+
+  const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+  function splitEmojis(str) {
+    const parts = seg ? Array.from(seg.segment(str), s => s.segment) : Array.from(str);
+    const out = [];
+    for (const p of parts) if (p.trim() && p !== ',' && !out.includes(p)) out.push(p);
+    return out;
+  }
+  const EMOJI_RE = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u;
+  // ---------- emoji picker ----------
+  // A built-in list so nobody has to know an emoji's name: browse by category, or search with everyday words.
+  // Each category is "emoji keywords…|emoji keywords…".
+  const EMOJI_DATA = [
+    ['Yes / no', '✅ yes check done good|❌ no x cross bad|✔️ check yes|⭕ circle|🚫 no none not|➖ minus none|➕ plus extra|⭐ star|🌟 star great|💯 hundred perfect|👍 thumbs up good yes|👎 thumbs down bad no|🔥 fire streak hot|🏆 trophy win|🎯 target goal|🟢 green circle good|🟡 yellow circle ok|🔴 red circle bad|🔵 blue circle|🟣 purple circle|⚪ white circle|⚫ black circle|💤 sleep zzz skip|⏰ alarm early clock|⏳ wait later'],
+    ['Faces', '😀 happy grin great|🙂 smile good fine|😐 neutral meh ok|🙁 sad frown|😢 cry sad|😡 angry mad|😤 frustrated|😴 sleepy tired sleep|🥱 yawn tired|🤒 sick ill fever|🤢 nauseous sick|😷 sick mask|🤕 hurt injured|😎 cool|🥳 party celebrate|😍 love|🤩 amazing excited|😌 calm relieved peaceful|😬 awkward|🤯 stressed mind blown|😇 good angel|🤪 silly crazy'],
+    ['People', '🧑‍🤝‍🧑 friends people together with|👫 couple friends|👭 friends women|👬 friends men|👯 friends party fun|👨‍👩‍👧‍👦 family kids|👪 family|💑 date couple love|💏 kiss|🤗 hug|👶 baby|🧒 kid child|👧 girl daughter|👦 boy son|👵 grandma grandmother|👴 grandpa grandfather|🧑‍💻 work computer|🧑‍🍳 cook chef|🙏 pray grateful thanks|👋 hi wave visit|💬 talk chat|📞 phone call'],
+    ['Food', '🍔 burger fast food eat out|🍕 pizza|🌮 taco mexican|🌯 burrito mexican|🍣 sushi japanese|🍜 ramen noodles soup|🍝 pasta spaghetti italian|🍟 fries fast food|🌭 hot dog|🥗 salad healthy|🥪 sandwich lunch|🍗 chicken|🥩 steak meat|🍖 meat bbq|🍳 eggs breakfast cook|🥞 pancakes breakfast|🥯 bagel breakfast|🥐 croissant pastry|🍞 bread|🧀 cheese|🍚 rice|🍛 curry indian|🥡 takeout chinese|🥟 dumpling|🍱 bento lunch|🍤 shrimp|🐟 fish|🍲 stew soup pot|🥘 paella pan|🍽️ restaurant dinner plate eat out|🍴 fork knife eat meal|🍰 cake dessert|🧁 cupcake|🍩 donut doughnut|🍪 cookie|🍫 chocolate candy|🍬 candy sweets sugar|🍦 ice cream|🍎 apple fruit|🍌 banana fruit|🍓 strawberry fruit|🥑 avocado|🥦 broccoli vegetable veggie|🥕 carrot vegetable veggie|🍿 popcorn movie snack'],
+    ['Drinks', '☕ coffee|🍵 tea|🧋 boba bubble tea|🥤 soda pop drink|💧 water drink hydrate|🥛 milk|🧃 juice|🍺 beer alcohol|🍻 beers cheers bar|🍷 wine alcohol|🍸 cocktail martini alcohol|🥂 champagne toast celebrate|🥃 whiskey drink alcohol'],
+    ['Activity & health', '🚶 walk|🚶‍♀️ walk woman|🚶‍♂️ walk man|🏃 run jog|🏃‍♀️ run jog woman|🏃‍♂️ run jog man|🧘 yoga meditate|🧘‍♀️ yoga meditate woman|🧘‍♂️ yoga meditate man|💪 workout gym strong exercise|🏋️ weights gym lift exercise|🚴 cycling bike|🏊 swim pool|🤸 stretch gymnastics|⚽ soccer|🏀 basketball|🎾 tennis|🏓 ping pong pickleball|⛳ golf|🥾 hike boots|🎿 ski|🧗 climb|🛹 skate|💊 pills medicine vitamins|💉 shot vaccine|🩺 doctor checkup|🦷 teeth floss dentist|🪥 toothbrush brush teeth|⚖️ weight scale|🩸 blood period|🌡️ temperature sick fever|🧴 lotion skincare sunscreen|❤️ heart love health|🚭 no smoking|🛌 rest sleep bed'],
+    ['Home & places', '🏠 home house stay|🏡 home garden|🛋️ couch lazy rest sofa|🛏️ bed sleep|🚿 shower|🛁 bath|🧺 laundry|🧹 clean sweep chores|🧽 dishes clean sponge|🗑️ trash garbage|🪴 plant water|🔑 key lock|🏢 office work|🏫 school|🏥 hospital|⛪ church|🏪 store shop|🛒 groceries shopping cart|🏖️ beach vacation|⛰️ mountain|🏕️ camping|🏞️ park nature|✈️ travel plane trip|🚗 car drive|🚲 bike|🚌 bus|🚆 train commute'],
+    ['Hobbies & life', '📚 books read|📖 read book|✍️ write journal|📝 note journal write|🎨 art paint draw|🎸 guitar music|🎹 piano music|🎵 music song|🎮 games video gaming|🎲 board game dice|🧩 puzzle|🎬 movie film|📺 tv watch|📱 phone screen time|💻 laptop computer work|📷 photo camera|🧶 knit yarn crochet|🪡 sew|🌱 garden grow plant|🐶 dog pet walk|🐱 cat pet|💰 money save savings|💸 spend money|🧾 receipt bill budget|📅 calendar plan|✉️ email mail letter|🎁 gift present|🎉 party celebrate'],
+    ['Weather & nature', '☀️ sun sunny|🌤️ partly sunny|☁️ cloudy cloud|🌧️ rain rainy|⛈️ storm thunder|❄️ snow cold|🌈 rainbow|🌙 moon night|🌅 sunrise morning|🌳 tree|🌸 flower spring|🍂 fall autumn leaves'],
+  ].map(([name, list]) => [name, list.split('|').map(item => {
+    const i = item.indexOf(' ');
+    return { e: item.slice(0, i), words: (item.slice(i + 1) + ' ' + name).toLowerCase().split(/[\s/&]+/).filter(Boolean) };
+  })]);
+
+  // One search box + Add button + emoji grid. Tapping an emoji adds it; typing or pasting an
+  // actual emoji and pressing Add works too, for anything that isn't in the built-in list.
+  function makePanel({ input, btn, msg, grid, existing, add }) {
+    const typedEmojis = () => splitEmojis(input.value.trim()).filter(p => EMOJI_RE.test(p));
+    function addList(list) {
+      const fresh = list.filter(x => !existing().includes(x));
+      if (!fresh.length) { msg.textContent = `${list.join(' ')} ${list.length > 1 ? 'are' : 'is'} already in the list.`; return; }
+      msg.textContent = '';
+      add(fresh);
+      refresh();
+    }
+    function matches(q) {
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+      for (const [, items] of EMOJI_DATA) for (const it of items)
+        if (words.every(w => it.words.some(k => k.startsWith(w))) && !out.includes(it.e)) out.push(it.e);
+      return out;
+    }
+    function refresh() {
+      const q = input.value.trim(), have = existing(), typed = typedEmojis();
+      const cell = e => `<button class="${have.includes(e) ? 'have' : ''}" data-e="${esc(e)}" aria-label="Add ${esc(e)}">${esc(e)}</button>`;
+      if (typed.length) {
+        grid.innerHTML = `<div class="none">Tap <b>Add</b> to add ${esc(typed.join(' '))}</div>`;
+      } else if (q) {
+        const m = matches(q);
+        grid.innerHTML = m.length ? `<div class="ec">${m.map(cell).join('')}</div>`
+          : `<div class="none">No emoji found for “${esc(q)}”. Try another word, or use your keyboard’s emoji button.</div>`;
+      } else {
+        grid.innerHTML = EMOJI_DATA.map(([name, items]) => `<h5>${esc(name)}</h5><div class="ec">${items.map(it => cell(it.e)).join('')}</div>`).join('');
+      }
+    }
+    grid.addEventListener('click', ev => {
+      const b = ev.target.closest('button[data-e]');
+      if (b) addList([b.dataset.e]);
+    });
+    input.addEventListener('input', () => { msg.textContent = ''; refresh(); });
+    btn.onclick = () => {
+      const q = input.value.trim(), typed = typedEmojis();
+      if (typed.length) { input.value = ''; return addList(typed); }
+      if (!q) { msg.textContent = 'Tap an emoji below, or type a word like “taco” to search.'; return; }
+      const m = matches(q);
+      if (m.length === 1) { input.value = ''; return addList(m); }
+      msg.textContent = m.length ? 'Tap one of the matches below.' : '';
+    };
+    input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); btn.click(); } });
+    return { refresh };
+  }
+
+  const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const active = () => state.trackers.find(t => t.id === state.activeId) || state.trackers[0];
+  const entriesFor = id => (state.entries[id] ||= {});
+  const notesFor = id => ((state.notes ||= {})[id] ||= {});
+  // a day's value is a single emoji string (one per day) or an array (several per day)
+  const vals = v => !v ? [] : Array.isArray(v) ? v : [v];
+  const prettyDate = (k, opts) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, opts); };
+  const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
+
+  // ---------- render ----------
+  function render() {
+    const t = active();
+    if (t) state.activeId = t.id;
+    $('chips').innerHTML = state.trackers.map(x =>
+      `<button class="chip ${t && x.id === t.id ? 'on' : ''}" data-id="${x.id}">${esc(x.emojis[0] || '')} ${esc(x.name)}</button>`
+    ).join('') + `<button class="chip add" id="addChip">＋ New</button>`;
+
+    if (!t) {
+      $('main').innerHTML = `<div class="empty"><div class="big">📅</div>
+        <h2>Track anything, one emoji a day</h2>
+        <p>Create a tracker like “Ate out” or “Morning walk”, then tap a day to mark it.</p>
+        <button class="btn" id="emptyAdd">Create your first tracker</button></div>`;
+      $('emptyAdd').onclick = () => openTracker(null);
+      return;
+    }
+    mode === 'month' ? renderMonth(t) : renderYear(t);
+  }
+
+  function header(titleHtml) {
+    return `<div class="bar">
+      <div class="nav"><button id="prev" aria-label="Previous">‹</button></div>
+      <div class="title">${titleHtml}</div>
+      <div class="nav"><button id="next" aria-label="Next">›</button></div>
+    </div>
+    <div class="bar" style="margin-top:-4px">
+      <div class="seg"><button data-mode="month" class="${mode === 'month' ? 'on' : ''}">Month</button><button data-mode="year" class="${mode === 'year' ? 'on' : ''}">Year</button></div>
+      <button class="btn ghost" id="todayBtn" style="padding:7px 12px;font-size:14px">Today</button>
+      <button class="gear" id="editBtn" aria-label="Edit tracker">⚙️</button>
+    </div>`;
+  }
+
+  function statsHtml(t, keys) {
+    const e = entriesFor(t.id);
+    const counts = {};
+    let logged = 0;
+    for (const k of keys) {
+      const vs = vals(e[k]);
+      if (vs.length) logged++;
+      for (const v of vs) counts[v] = (counts[v] || 0) + 1;
+    }
+    const order = [...t.emojis, ...Object.keys(counts).filter(k => !t.emojis.includes(k))];
+    const items = order.filter(k => counts[k]).map(k =>
+      `<div class="stat">${esc(k)} <b>${counts[k]}</b><span class="pct">${Math.round(counts[k] / logged * 100)}%</span></div>`
+    ).join('');
+    return `<div class="summary">${items || '<span class="note">Nothing logged yet — tap a day to add an emoji.</span>'}</div>
+      <div class="note">${logged} of ${keys.length} days logged${keys.length && keys[keys.length - 1] >= todayKey ? ' so far' : ''}</div>`;
+  }
+
+  function pastKeys(y, m) {
+    // days up to today (or whole month if in the past)
+    const out = [];
+    for (let d = 1; d <= daysIn(y, m); d++) { const k = keyOf(y, m, d); if (k <= todayKey) out.push(k); }
+    return out;
+  }
+
+  function renderMonth(t) {
+    const e = entriesFor(t.id), notes = notesFor(t.id);
+    const first = new Date(viewY, viewM, 1).getDay();
+    let cells = '';
+    for (let i = 0; i < first; i++) cells += '<div class="day blank"></div>';
+    for (let d = 1; d <= daysIn(viewY, viewM); d++) {
+      const k = keyOf(viewY, viewM, d);
+      const cls = ['day', k === todayKey && 'today', k > todayKey && 'future'].filter(Boolean).join(' ');
+      const vs = vals(e[k]);
+      const sz = vs.length >= 3 ? 'm3' : vs.length === 2 ? 'm2' : '';
+      cells += `<button class="${cls}" data-k="${k}"><span class="n">${d}</span>${notes[k] ? '<span class="dot"></span>' : ''}<span class="e ${sz}">${esc(vs.join(''))}</span></button>`;
+    }
+    const prefix = keyOf(viewY, viewM, 1).slice(0, 8);
+    const noteKeys = Object.keys(notes).filter(k => k.startsWith(prefix) && notes[k]).sort();
+    const notesHtml = noteKeys.length ? `<div class="notes"><h3>📝 Notes this month</h3>` + noteKeys.map(k =>
+      `<button data-k="${k}"><div class="d">${esc(prettyDate(k, { weekday: 'short', month: 'short', day: 'numeric' }))} ${esc(vals(e[k]).join(''))}</div><div class="t">${esc(notes[k])}</div></button>`
+    ).join('') + `</div>` : '';
+    $('main').innerHTML = header(`${MONTHS[viewM]} ${viewY}<small>${esc(t.name)}</small>`) +
+      `<div class="card"><div class="dow">${DOW.map(d => `<div>${d}</div>`).join('')}</div><div class="grid">${cells}</div></div>` +
+      statsHtml(t, pastKeys(viewY, viewM)) + notesHtml;
+    wireHeader(-1, 1);
+    $('main').querySelectorAll('[data-k]').forEach(b => b.onclick = () => openDay(b.dataset.k));
+  }
+
+  function renderYear(t) {
+    const e = entriesFor(t.id);
+    let html = '', keys = [];
+    for (let m = 0; m < 12; m++) {
+      const first = new Date(viewY, m, 1).getDay();
+      let g = '';
+      for (let i = 0; i < first; i++) g += '<div></div>';
+      for (let d = 1; d <= daysIn(viewY, m); d++) {
+        const k = keyOf(viewY, m, d);
+        if (k <= todayKey) keys.push(k);
+        const first = vals(e[k])[0];
+        g += `<div class="${first ? '' : 'x'} ${k === todayKey ? 't' : ''}">${esc(first || '')}</div>`;
+      }
+      html += `<button class="mini" data-m="${m}"><h4>${MONTHS[m].slice(0, 3)}</h4><div class="g">${g}</div></button>`;
+    }
+    $('main').innerHTML = header(`${viewY}<small>${esc(t.name)}</small>`) +
+      `<div class="year">${html}</div>` + (keys.length ? statsHtml(t, keys) : '<div class="note">This year hasn’t started yet.</div>');
+    wireHeader(-12, 12);
+    $('main').querySelectorAll('.mini').forEach(b => b.onclick = () => { viewM = +b.dataset.m; mode = 'month'; render(); });
+  }
+
+  function shift(months) {
+    const d = new Date(viewY, viewM + months, 1);
+    viewY = d.getFullYear(); viewM = d.getMonth(); render();
+  }
+  function wireHeader(back, fwd) {
+    $('prev').onclick = () => shift(back);
+    $('next').onclick = () => shift(fwd);
+    $('todayBtn').onclick = () => { viewY = now.getFullYear(); viewM = now.getMonth(); render(); };
+    $('editBtn').onclick = () => openTracker(active().id);
+    $('main').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; render(); });
+  }
+
+  // swipe left/right to change month
+  let sx = null, sy = null;
+  $('main').addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, { passive: true });
+  $('main').addEventListener('touchend', ev => {
+    if (sx === null || !active()) return;
+    const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy;
+    sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) shift((dx < 0 ? 1 : -1) * (mode === 'year' ? 12 : 1));
+  });
+
+  $('chips').addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.id === 'addChip') return openTracker(null);
+    state.activeId = b.dataset.id; save(); render();
+  });
+
+  // ---------- sheets ----------
+  function openSheet(id) { $('scrim').classList.add('show'); $(id).classList.add('show'); }
+  function closeSheets() {
+    if ($('daySheet').classList.contains('show')) commitNote();
+    $('scrim').classList.remove('show');
+    document.querySelectorAll('.sheet').forEach(s => s.classList.remove('show'));
+    $('dayNote').blur();
+  }
+  $('scrim').onclick = closeSheets;
+
+  function commitNote() {
+    if (!pickingKey) return;
+    const notes = notesFor(active().id), text = $('dayNote').value.trim();
+    if ((notes[pickingKey] || '') === text) return;
+    if (text) notes[pickingKey] = text; else delete notes[pickingKey];
+    save(); render();
+  }
+
+  function openDay(k) {
+    const t = active(); pickingKey = k;
+    $('dayTitle').textContent = prettyDate(k, { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + t.name;
+    $('dayNote').value = notesFor(t.id)[k] || '';
+    $('dayCustom').value = '';
+    editingPicks = false;
+    $('dayAddMsg').textContent = '';
+    drawPicks();
+    openSheet('daySheet');
+  }
+  // In edit mode the picker changes the tracker's emoji set: ✕ removes, ＋ adds.
+  // Removing an emoji from the set never erases it from days already logged.
+  let editingPicks = false;
+  function drawPicks() {
+    const t = active();
+    const cur = vals(entriesFor(t.id)[pickingKey]);
+    $('dayHint').textContent = editingPicks ? 'Tap ✕ to remove, or add a new one.' : t.multi ? 'Tap as many as apply.' : '';
+    $('dayEdit').textContent = editingPicks ? 'Done editing' : '✏️ Edit emojis';
+    $('dayAddRow').style.display = $('dayGrid').style.display = editingPicks ? '' : 'none';
+    if (editingPicks) dayPanel.refresh();
+    const choices = editingPicks ? [...t.emojis] : [...t.emojis, ...cur.filter(x => !t.emojis.includes(x))];
+    $('dayPicks').innerHTML = choices.map(x =>
+      `<button class="pick ${!editingPicks && cur.includes(x) ? 'on' : ''}">${esc(x)}${editingPicks ? '<span class="x">✕</span>' : ''}</button>`
+    ).join('') + (editingPicks ? '' : '<button class="pick add" id="pickAdd" aria-label="Add emoji">＋</button>');
+    $('dayPicks').querySelectorAll('.pick:not(.add)').forEach((b, i) => b.onclick = () => editingPicks ? removeEmoji(choices[i]) : choose(choices[i]));
+    const add = $('pickAdd');
+    if (add) add.onclick = () => { editingPicks = true; drawPicks(); };
+  }
+  function removeEmoji(x) {
+    const t = active();
+    if (t.emojis.length <= 1) return alert('A tracker needs at least one emoji.');
+    t.emojis = t.emojis.filter(v => v !== x);
+    // also take it off the day that's open, so it disappears from the picker; other days keep it
+    const e = entriesFor(t.id), left = vals(e[pickingKey]).filter(v => v !== x);
+    if (!left.length) delete e[pickingKey]; else e[pickingKey] = left.length === 1 ? left[0] : left;
+    save(); drawPicks(); render();
+  }
+  $('dayEdit').onclick = () => { editingPicks = !editingPicks; $('dayAddMsg').textContent = ''; $('dayCustom').value = ''; drawPicks(); };
+  // one-per-day trackers: tapping sets the emoji and closes. Multi trackers: tapping toggles and stays open.
+  function choose(x) {
+    const t = active();
+    if (!t.multi) return setDay([x], true);
+    const cur = vals(entriesFor(t.id)[pickingKey]);
+    // keep the tracker's own order so days always read the same way (🍔🧑‍🤝‍🧑, never 🧑‍🤝‍🧑🍔)
+    const next = cur.includes(x) ? cur.filter(v => v !== x) : [...cur, x];
+    const order = v => { const i = t.emojis.indexOf(v); return i < 0 ? 99 : i; };
+    setDay(next.sort((a, b) => order(a) - order(b)), false);
+  }
+  function setDay(list, close) {
+    const e = entriesFor(active().id);
+    if (!list.length) delete e[pickingKey];
+    else e[pickingKey] = list.length === 1 ? list[0] : list;
+    save();
+    if (close) closeSheets(); else drawPicks();
+    render();
+  }
+  $('dayClear').onclick = () => setDay([], false);
+  $('dayClose').onclick = closeSheets;
+  const dayPanel = makePanel({
+    input: $('dayCustom'), btn: $('dayCustomBtn'), msg: $('dayAddMsg'), grid: $('dayGrid'),
+    existing: () => active().emojis,
+    add: fresh => {
+      const t = active();
+      t.emojis.push(...fresh);
+      save(); render(); drawPicks();
+      popNew($('dayPicks'), t.emojis, fresh);
+    },
+  });
+  function popNew(container, list, fresh) {
+    const btns = container.querySelectorAll('.pick:not(.add)');
+    fresh.forEach(x => { const b = btns[list.indexOf(x)]; if (b) b.classList.add('new'); });
+  }
+
+  function openTracker(id) {
+    editingId = id;
+    const t = id && state.trackers.find(x => x.id === id);
+    $('trkTitle').textContent = t ? 'Edit tracker' : 'New tracker';
+    $('trkName').value = t ? t.name : '';
+    draftEmojis = t ? [...t.emojis] : [];
+    drawChips();
+    $('trkEmojiAdd').value = '';
+    $('trkAddMsg').textContent = '';
+    $('trkMulti').checked = !!(t && t.multi);
+    $('trkPresetWrap').style.display = t ? 'none' : '';
+    $('trkDanger').style.display = t ? '' : 'none';
+    $('trkPresets').innerHTML = PRESETS.map((p, i) => `<button data-i="${i}">${p.emojis.join('')} ${esc(p.name)}</button>`).join('');
+    $('trkPresets').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const p = PRESETS[+b.dataset.i];
+      $('trkName').value = p.name; draftEmojis = [...p.emojis]; drawChips(); $('trkMulti').checked = !!p.multi;
+    });
+    openSheet('trkSheet');
+  }
+  let draftEmojis = [];
+  function drawChips() {
+    $('trkChips').innerHTML = draftEmojis.length
+      ? draftEmojis.map(x => `<button class="pick">${esc(x)}<span class="x">✕</span></button>`).join('')
+      : '<span class="note" style="margin:0">No emojis yet. Add one below.</span>';
+    $('trkChips').querySelectorAll('.pick').forEach((b, i) => b.onclick = () => { draftEmojis.splice(i, 1); drawChips(); });
+    trkPanel.refresh();
+  }
+  const trkPanel = makePanel({
+    input: $('trkEmojiAdd'), btn: $('trkEmojiAddBtn'), msg: $('trkAddMsg'), grid: $('trkGrid'),
+    existing: () => draftEmojis,
+    add: fresh => { draftEmojis.push(...fresh); drawChips(); popNew($('trkChips'), draftEmojis, fresh); },
+  });
+  $('trkCancel').onclick = closeSheets;
+  $('trkSave').onclick = () => {
+    const name = $('trkName').value.trim();
+    // include anything typed but not yet added
+    for (const x of splitEmojis($('trkEmojiAdd').value)) if (EMOJI_RE.test(x) && !draftEmojis.includes(x)) draftEmojis.push(x);
+    const emojis = [...draftEmojis];
+    if (!name) return alert('Give the tracker a name.');
+    if (!emojis.length) return alert('Add at least one emoji.');
+    const multi = $('trkMulti').checked;
+    if (editingId) {
+      const t = state.trackers.find(x => x.id === editingId);
+      t.name = name; t.emojis = emojis; t.multi = multi;
+    } else {
+      const id = 't' + Date.now().toString(36);
+      state.trackers.push({ id, name, emojis, multi });
+      state.activeId = id;
+    }
+    save(); closeSheets(); render();
+  };
+  function move(dir) {
+    const i = state.trackers.findIndex(x => x.id === editingId), j = i + dir;
+    if (j < 0 || j >= state.trackers.length) return;
+    [state.trackers[i], state.trackers[j]] = [state.trackers[j], state.trackers[i]];
+    save(); render();
+  }
+  $('trkLeft').onclick = () => move(-1);
+  $('trkRight').onclick = () => move(1);
+  $('trkDelete').onclick = () => {
+    const t = state.trackers.find(x => x.id === editingId);
+    const n = Object.keys(entriesFor(t.id)).length;
+    if (!confirm(`Delete “${t.name}” and its ${n} logged day${n === 1 ? '' : 's'}? This can’t be undone.`)) return;
+    state.trackers = state.trackers.filter(x => x.id !== t.id);
+    delete state.entries[t.id];
+    if (state.notes) delete state.notes[t.id];
+    state.activeId = state.trackers[0] ? state.trackers[0].id : null;
+    save(); closeSheets(); render();
+  };
+
+  // ---------- backup ----------
+  $('exportBtn').onclick = async () => {
+    const json = JSON.stringify({ app: 'sharp-marks', version: 1, exported: new Date().toISOString(), ...state }, null, 2);
+    const name = `sharp-marks-backup-${todayKey}.json`;
+    const file = new File([json], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Sharp Marks backup' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = async ev => {
+    const f = ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!Array.isArray(data.trackers) || typeof data.entries !== 'object') throw new Error('Not a Sharp Marks backup');
+      if (!confirm('Merge this backup into your trackers? Days in the backup will overwrite matching days here.')) return;
+      for (const t of data.trackers) {
+        const mine = state.trackers.find(x => x.id === t.id);
+        if (mine) { mine.name = t.name; mine.emojis = t.emojis; mine.multi = !!t.multi; }
+        else state.trackers.push({ id: t.id, name: t.name, emojis: t.emojis, multi: !!t.multi });
+        Object.assign(entriesFor(t.id), data.entries[t.id] || {});
+        Object.assign(notesFor(t.id), (data.notes || {})[t.id] || {});
+      }
+      save(); closeSheets(); render();
+      alert('Backup imported.');
+    } catch (e) { alert('Could not import: ' + e.message); }
+  };
+
+  render();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
